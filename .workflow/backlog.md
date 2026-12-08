@@ -5,10 +5,10 @@ Format: `- **<short title>:** <problem or benefit in one sentence> (<origin>, <Y
 
 ## Dringend
 
-- **Check SETUP plist logging for key material:** `crates/airplay-rtsp/src/session.rs` logs every SETUP plist value at debug level, which may include key material and would break the invariant "Key material is wiped and never logged" (onboarding, 2026-12-08)
 
 ## Bald
 
+- **Make key material unprintable:** wrap keys (shk, session and pairing keys) in a `Secret` newtype on top of `zeroize` without `Debug`/`Display`, so logging a key is a compile error instead of a review finding; mechanical guard for the invariant "Key material is wiped and never logged" (bugfix fix/stream-key-log, 2026-12-08)
 - **Make formatting and lints gate-ready:** `cargo fmt --all -- --check` fails and clippy reports about 120 warnings, so neither can be a hard gate yet; clean up, then add `fmt --check` and `clippy -D warnings` to `gates.cheap` (onboarding, 2026-12-08)
 
 ## Später

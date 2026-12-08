@@ -416,7 +416,6 @@ impl RtspSession {
             stream_connection_id = self.stream_connection_id,
             "SETUP phase2 payload"
         );
-        tracing::debug!("SETUP phase2 shk (first 8 bytes): {:02x?}", &self.shk[..8]);
 
         plist_codec::encode(&request)
     }
@@ -962,6 +961,54 @@ mod tests {
 
             assert!(stream.get("latencyMin").is_some());
             assert!(stream.get("latencyMax").is_some());
+        }
+
+        #[test]
+        fn build_setup_phase2_never_logs_stream_key() {
+            use std::io::Write;
+            use std::sync::{Arc, Mutex};
+
+            #[derive(Clone)]
+            struct Captured(Arc<Mutex<Vec<u8>>>);
+            impl Write for Captured {
+                fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                    self.0.lock().unwrap().extend_from_slice(buf);
+                    Ok(buf.len())
+                }
+                fn flush(&mut self) -> std::io::Result<()> {
+                    Ok(())
+                }
+            }
+
+            let captured = Captured(Arc::new(Mutex::new(Vec::new())));
+            let writer = captured.clone();
+            let subscriber = tracing_subscriber::fmt()
+                .with_max_level(tracing::Level::TRACE)
+                .with_ansi(false)
+                .with_writer(move || writer.clone())
+                .finish();
+
+            let mut shk = [0u8; 32];
+            shk[..4].copy_from_slice(&[0x5a, 0xc3, 0xe1, 0x9b]);
+            tracing::subscriber::with_default(subscriber, || {
+                let device = make_test_device();
+                let mut session = RtspSession::new(device, StreamConfig::default());
+                session.set_stream_key(shk);
+                setup_phase1(&mut session);
+                session.build_setup_phase2().unwrap();
+            });
+
+            let log = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+            assert!(
+                log.contains("SETUP phase2 payload"),
+                "debug logging was not captured"
+            );
+            for leak in ["5ac3e19b", "5a, c3, e1, 9b", "90, 195, 225, 155"] {
+                assert!(
+                    !log.to_lowercase().contains(leak),
+                    "stream key bytes ({leak}) appear in the log:\n{log}"
+                );
+            }
         }
 
         #[test]
