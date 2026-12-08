@@ -19,3 +19,7 @@ deploy-to-pi.sh
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# CJWorkbench: local working state of brainstorm
+/.workflow/chain.md
+/.workflow/discussions/
