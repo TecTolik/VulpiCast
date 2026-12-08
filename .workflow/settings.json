@@ -1,0 +1,35 @@
+{
+  "workbench": 1,
+  "language": "en",
+  "constitution": {
+    "expected": ["brief", "invariants", "tech-stack", "personas", "vocabulary", "voice", "roadmap"]
+  },
+  "gates": {
+    "cheap": [
+      "pwsh -NoProfile -File scripts/cargo.ps1 test --workspace --locked",
+      "pwsh -NoProfile -File scripts/cargo.ps1 clippy --workspace --locked"
+    ],
+    "full": [
+      "pwsh -NoProfile -File build.ps1"
+    ]
+  },
+  "roles": {
+    "main": "claude",
+    "reviewer": "codex exec --profile review"
+  },
+  "specs": {
+    "format": "cjworkbench",
+    "dir": ".specs",
+    "maxWords": 1500
+  },
+  "worktrees": {
+    "directory": "../.worktrees",
+    "layout": "<directory>/<repo>/<branch>, slashes in the branch become hyphens",
+    "base": "origin/main",
+    "branchPrefix": "change/",
+    "branchPrefixes": {
+      "bugfix": "fix/",
+      "do-it": "chore/"
+    }
+  }
+}
